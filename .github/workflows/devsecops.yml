@@ -29,11 +29,8 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Make Maven Wrapper Executable
-        run: chmod +x mvnw
-
       - name: Build & Run Unit Tests
-        run: ./mvnw -B clean verify
+        run: mvn -B clean verify
 
       - name: Upload Built Microservice JARs
         uses: actions/upload-artifact@v4
@@ -65,15 +62,12 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Make Maven Wrapper Executable
-        run: chmod +x mvnw
-
       - name: Run Maven & SonarCloud Analysis
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: >
-          ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LuxeRetail Sri Lankan Rice Flash Sale — G09 AWS</title>
+  <style>
+    :root { --bg:#0b1120; --card:#131c31; --border:#273449; --accent:#2563eb; --accent2:#0f766e; --text:#f1f5f9; --muted:#94a3b8; }
+    body { font-family: system-ui, -apple-system, sans-serif; max-width: 1040px; margin: 2rem auto; padding: 0 1rem; background: var(--bg); color: var(--text); }
+    h1 { margin: 0 0 0.35rem; font-size: 1.75rem; }
+    .subtitle { color: var(--muted); margin: 0 0 1.5rem; font-size: 0.95rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+    .links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+    .links a { color: #93c5fd; font-size: 0.85rem; text-decoration: none; border: 1px solid var(--border); padding: 0.35rem 0.65rem; border-radius: 6px; }
+    .links a:hover { background: #1e293b; }
+    label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.25rem; }
+    input, button { padding: 0.55rem 0.8rem; border-radius: 6px; border: 1px solid #475569; background: #0b1120; color: var(--text); }
+    input { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
+    button { background: var(--accent); border-color: var(--accent); cursor: pointer; font-weight: 600; margin-right: 0.5rem; margin-bottom: 0.5rem; }
+    button:hover { opacity: 0.92; }
+    button.sec { background: var(--accent2); border-color: var(--accent2); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .badge { display: inline-block; font-size: 0.75rem; background: #1e3a8a; color: #bfdbfe; padding: 0.15rem 0.5rem; border-radius: 999px; margin-bottom: 0.4rem; }
+    pre { background: #020617; padding: 0.85rem; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <h1>LuxeRetail Global Flash Sale — Sri Lankan Rice</h1>
+  <p class="subtitle">Dockerized 5 Microservices + Spring Eureka on AWS EC2, Amazon ECR, Aurora PostgreSQL &amp; Amazon SQS</p>
+
+  <div class="card">
+    <button onclick="loadInventory()">Refresh Flash Sale Inventory</button>
+    <button class="sec" onclick="checkDiscovery()">Check All 5 Services in Eureka</button>
+    <button class="sec" onclick="loadOrders()">View Recent Orders</button>
+    <div class="links" id="serviceLinks"></div>
+  </div>
+
+  <div id="inventoryGrid" class="grid"></div>
+
+  <div class="card">
+    <h3>Place Flash Sale Order</h3>
+    <label for="productId">Product ID</label>
+    <input id="productId" value="RICE-KEERI-01" />
+    <label for="quantity">Quantity (5kg packs)</label>
+    <input id="quantity" type="number" min="1" value="1" />
+    <label for="email">Customer Email</label>
+    <input id="email" type="email" value="shopper@luxeretail.com" />
+    <button onclick="placeOrder()">Buy Now</button>
+  </div>
+
+  <div class="card">
+    <h3>Live Microservice Output</h3>
+    <pre id="output">Loading inventory...</pre>
+  </div>
+
+  <script>
+    const out = document.getElementById('output');
+    const host = window.location.hostname || 'localhost';
+    const isFile = window.location.protocol === 'file:';
+    const apiBase = isFile ? 'http://localhost:8080' : '';
+    const invBase = isFile ? 'http://localhost:8081' : '';
+
+    document.getElementById('serviceLinks').innerHTML = `
+      <a href="http://${host}:8761" target="_blank">Eureka Dashboard (:8761)</a>
+      <a href="http://${host}:8081/api/inventory" target="_blank">Inventory API (:8081)</a>
+      <a href="http://${host}:8080/api/orders/discovery-status" target="_blank">Order Discovery (:8080)</a>
+      <a href="http://${host}:8082/api/payments" target="_blank">Payment API (:8082)</a>
+      <a href="http://${host}:8083/api/notifications" target="_blank">Notification API (:8083)</a>
+      <a href="http://${host}:8084/api/deliveries" target="_blank">Delivery API (:8084)</a>
+    `;
+
+    function selectProduct(id) {
+      document.getElementById('productId').value = id;
+    }
+
+    async function loadInventory() {
+      try {
+        const res = await fetch(`${invBase}/api/inventory`);
+        const data = await res.json();
+        document.getElementById('inventoryGrid').innerHTML = data.map(item => `
+          <div class="card" style="margin-bottom:0">
+            <span class="badge">${item.productId}</span><br/>
+            <strong>${item.name}</strong><br/>
+            Price: <strong>Rs. ${item.price}</strong><br/>
+            Stock left: <strong>${item.availableStock}</strong><br/><br/>
+            <button class="sec" onclick="selectProduct('${item.productId}')">Select Item</button>
+          </div>
+        `).join('');
+        out.textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.textContent = 'Error loading inventory: ' + e;
+      }
+    }
+
+    async function checkDiscovery() {
+      const res = await fetch(`${apiBase}/api/orders/discovery-status`);
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function loadOrders() {
+      const res = await fetch(`${apiBase}/api/orders`);
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+
+    async function placeOrder() {
+      out.textContent = 'Processing order across all 5 microservices...';
+      const res = await fetch(`${apiBase}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: document.getElementById('productId').value,
+          quantity: Number(document.getElementById('quantity').value),
+          customerEmail: document.getElementById('email').value
+        })
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+      loadInventory();
+    }
+
+    loadInventory();
+  </script>
+</body>
+</html>

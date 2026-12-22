@@ -1,0 +1,35 @@
+{
+  "Comment": "Least-privilege IAM RBAC policy for LuxeRetail-G09-MP EC2 Runtime Role",
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowSendOrderToSQS",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl"
+      ],
+      "Resource": "arn:aws:sqs:ap-southeast-2:160434271168:luxeretail-g09-mp-orders"
+    },
+    {
+      "Sid": "AllowReadDbSecretsFromSecretsManager",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:GetSecretValue"
+      ],
+      "Resource": "arn:aws:secretsmanager:ap-southeast-2:160434271168:secret:luxeretail-mp/*"
+    },
+    {
+      "Sid": "AllowCloudWatchLoggingAndMetrics",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "cloudwatch:PutMetricData"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

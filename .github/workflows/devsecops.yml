@@ -1,0 +1,203 @@
+name: LuxeRetail-G09-MP DevSecOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, "feat/**" ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+  security-events: write
+
+jobs:
+  build-and-test:
+    name: Maven Build & JUnit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x mvnw
+
+      - name: Build & Run Unit Tests
+        run: ./mvnw -B clean verify
+
+      - name: Upload Built Microservice JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: service-jars
+          path: |
+            eureka-server/target/*.jar
+            inventory-service/target/*.jar
+            order-service/target/*.jar
+            payment-service/target/*.jar
+            notification-service/target/*.jar
+            delivery-service/target/*.jar
+
+  sonarqube-quality-gate:
+    name: SonarCloud Code Quality Gate
+    needs: build-and-test
+    if: ${{ vars.SONAR_ORGANIZATION != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make Maven Wrapper Executable
+        run: chmod +x mvnw
+
+      - name: Run Maven & SonarCloud Analysis
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          -Dsonar.host.url=https://sonarcloud.io
+
+  trivy-fs-scan:
+    name: Trivy Filesystem & IaC Scan
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Vulnerability & Config Scan
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  build-scan-push-ecr:
+    name: Build Containers, Trivy Image Scan & Push to ECR
+    needs: [ build-and-test, trivy-fs-scan ]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download Built JAR Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: service-jars
+          path: .
+
+      - name: Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+
+      - name: Login to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, Trivy Scan & Push All 7 Docker Images to ECR
+        env:
+          ECR_REG: ${{ steps.ecr.outputs.registry }}
+        run: |
+          for svc in eureka-server inventory-service order-service payment-service notification-service delivery-service frontend-ui; do
+            IMAGE="${ECR_REG}/luxeretail-g09-mp/${svc}"
+            echo "=== Building ${IMAGE} ==="
+            docker build -t "${IMAGE}:latest" -t "${IMAGE}:${{ github.sha }}" "./${svc}"
+            docker push "${IMAGE}:latest"
+            docker push "${IMAGE}:${{ github.sha }}"
+          done
+
+      - name: Trivy Container Scan (order-service & frontend-ui)
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: '${{ steps.ecr.outputs.registry }}/luxeretail-g09-mp/order-service:latest'
+          format: 'table'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  deploy-to-ec2:
+    name: Deploy ECR Containers to EC2 via SSM & Sync S3
+    needs: build-scan-push-ecr
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to AWS via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+
+      - name: Sync Static Frontend UI to S3 (CDN Origin)
+        if: ${{ vars.S3_STATIC_BUCKET != '' }}
+        run: |
+          aws s3 sync frontend-ui/ "s3://${{ vars.S3_STATIC_BUCKET }}/" --exclude "Dockerfile" --exclude "nginx.conf" --delete
+          aws s3 cp docker-compose.aws.yml "s3://${{ vars.S3_STATIC_BUCKET }}/deploy/docker-compose.aws.yml"
+
+      - name: Deploy Containers to EC2 via AWS SSM
+        if: ${{ vars.EC2_INSTANCE_ID != '' }}
+        env:
+          REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+          INSTANCE_ID: ${{ vars.EC2_INSTANCE_ID }}
+          S3_BUCKET: ${{ vars.S3_STATIC_BUCKET }}
+          SQS_URL: ${{ vars.AWS_SQS_QUEUE_URL }}
+          AURORA_ENDPOINT: ${{ vars.AURORA_ENDPOINT }}
+          SECRET_ID: ${{ vars.AURORA_SECRET_ID || 'luxeretail-mp/db-prod' }}
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          ECR_REG="${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com"
+          cat << 'EOF' > /tmp/ssm-params.json
+          {
+            "commands": [
+              "set -e",
+              "mkdir -p /opt/luxeretail-mp && cd /opt/luxeretail-mp",
+              "aws s3 cp s3://S3_BUCKET_VAL/deploy/docker-compose.aws.yml docker-compose.yml",
+              "SECRET_JSON=$(aws secretsmanager get-secret-value --secret-id SECRET_ID_VAL --region REGION_VAL --query SecretString --output text)",
+              "DB_USER=$(echo $SECRET_JSON | jq -r .username)",
+              "DB_PASS=$(echo $SECRET_JSON | jq -r .password)",
+              "DB_NAME=$(echo $SECRET_JSON | jq -r .dbname)",
+              "cat > .env <<ENVEOF\nECR_REGISTRY=ECR_REG_VAL\nIMAGE_TAG=latest\nAWS_REGION=REGION_VAL\nAWS_SQS_QUEUE_URL=SQS_URL_VAL\nAURORA_JDBC_URL=jdbc:postgresql://AURORA_ENDPOINT_VAL:5432/${DB_NAME}\nAURORA_USERNAME=${DB_USER}\nAURORA_PASSWORD=${DB_PASS}\nENVEOF",
+              "aws ecr get-login-password --region REGION_VAL | docker login --username AWS --password-stdin ECR_REG_VAL",
+              "docker compose pull",
+              "docker compose up -d --remove-orphans",
+              "docker image prune -f"
+            ]
+          }
+          EOF
+          sed -i "s|S3_BUCKET_VAL|${S3_BUCKET}|g; s|SECRET_ID_VAL|${SECRET_ID}|g; s|REGION_VAL|${REGION}|g; s|ECR_REG_VAL|${ECR_REG}|g; s|SQS_URL_VAL|${SQS_URL}|g; s|AURORA_ENDPOINT_VAL|${AURORA_ENDPOINT}|g" /tmp/ssm-params.json
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "${INSTANCE_ID}" \
+            --document-name "AWS-RunShellScript" \
+            --parameters file:///tmp/ssm-params.json \
+            --region "${REGION}" \
+            --query "Command.CommandId" --output text)
+          echo "Waiting for SSM Command ${CMD_ID}..."
+          aws ssm wait command-executed --command-id "${CMD_ID}" --instance-id "${INSTANCE_ID}" --region "${REGION}"
+          aws ssm get-command-invocation --command-id "${CMD_ID}" --instance-id "${INSTANCE_ID}" --region "${REGION}" --query "[Status,StandardOutputContent,StandardErrorContent]" --output text

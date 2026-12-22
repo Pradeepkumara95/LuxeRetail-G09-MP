@@ -1,0 +1,94 @@
+services:
+  eureka-server:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/eureka-server:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    environment:
+      - EUREKA_HOSTNAME=eureka-server
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  inventory-service:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/inventory-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_URL=${AURORA_JDBC_URL}
+      - DB_USERNAME=${AURORA_USERNAME}
+      - DB_PASSWORD=${AURORA_PASSWORD}
+
+  payment-service:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/payment-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_URL=${AURORA_JDBC_URL}
+      - DB_USERNAME=${AURORA_USERNAME}
+      - DB_PASSWORD=${AURORA_PASSWORD}
+
+  notification-service:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/notification-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_URL=${AURORA_JDBC_URL}
+      - DB_USERNAME=${AURORA_USERNAME}
+      - DB_PASSWORD=${AURORA_PASSWORD}
+
+  delivery-service:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/delivery-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8084:8084"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_URL=${AURORA_JDBC_URL}
+      - DB_USERNAME=${AURORA_USERNAME}
+      - DB_PASSWORD=${AURORA_PASSWORD}
+
+  order-service:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/order-service:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_SERVER_URL=http://eureka-server:8761/eureka/
+      - DB_URL=${AURORA_JDBC_URL}
+      - DB_USERNAME=${AURORA_USERNAME}
+      - DB_PASSWORD=${AURORA_PASSWORD}
+      - AWS_REGION=${AWS_REGION:-ap-southeast-2}
+      - AWS_SQS_QUEUE_URL=${AWS_SQS_QUEUE_URL}
+
+  frontend-ui:
+    image: ${ECR_REGISTRY}/luxeretail-g09-mp/frontend-ui:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - inventory-service
+      - order-service
+    ports:
+      - "80:80"

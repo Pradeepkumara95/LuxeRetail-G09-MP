@@ -12,7 +12,10 @@
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
         },
         "StringLike": {
-          "token.actions.githubusercontent.com:sub": "repo:Pradeepkumara95/LuxeRetail-G09-MP:*"
+          "token.actions.githubusercontent.com:sub": [
+            "repo:Pradeepkumara95/LuxeRetail-G09-MP:*",
+            "repo:Pradeepkumara95@169462344/LuxeRetail-G09-MP@1507293157:*"
+          ]
         }
       }
     }

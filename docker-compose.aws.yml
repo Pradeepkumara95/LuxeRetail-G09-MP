@@ -25,6 +25,8 @@ services:
       - DB_URL=${AURORA_JDBC_URL}
       - DB_USERNAME=${AURORA_USERNAME}
       - DB_PASSWORD=${AURORA_PASSWORD}
+      - DB_DRIVER=software.amazon.jdbc.Driver
+      - JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect
 
   payment-service:
     image: ${ECR_REGISTRY}/luxeretail-g09-mp/payment-service:${IMAGE_TAG:-latest}
@@ -39,6 +41,8 @@ services:
       - DB_URL=${AURORA_JDBC_URL}
       - DB_USERNAME=${AURORA_USERNAME}
       - DB_PASSWORD=${AURORA_PASSWORD}
+      - DB_DRIVER=software.amazon.jdbc.Driver
+      - JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect
 
   notification-service:
     image: ${ECR_REGISTRY}/luxeretail-g09-mp/notification-service:${IMAGE_TAG:-latest}
@@ -53,6 +57,8 @@ services:
       - DB_URL=${AURORA_JDBC_URL}
       - DB_USERNAME=${AURORA_USERNAME}
       - DB_PASSWORD=${AURORA_PASSWORD}
+      - DB_DRIVER=software.amazon.jdbc.Driver
+      - JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect
 
   delivery-service:
     image: ${ECR_REGISTRY}/luxeretail-g09-mp/delivery-service:${IMAGE_TAG:-latest}
@@ -67,6 +73,8 @@ services:
       - DB_URL=${AURORA_JDBC_URL}
       - DB_USERNAME=${AURORA_USERNAME}
       - DB_PASSWORD=${AURORA_PASSWORD}
+      - DB_DRIVER=software.amazon.jdbc.Driver
+      - JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect
 
   order-service:
     image: ${ECR_REGISTRY}/luxeretail-g09-mp/order-service:${IMAGE_TAG:-latest}
@@ -81,6 +89,8 @@ services:
       - DB_URL=${AURORA_JDBC_URL}
       - DB_USERNAME=${AURORA_USERNAME}
       - DB_PASSWORD=${AURORA_PASSWORD}
+      - DB_DRIVER=software.amazon.jdbc.Driver
+      - JPA_DIALECT=org.hibernate.dialect.PostgreSQLDialect
       - AWS_REGION=${AWS_REGION:-ap-southeast-2}
       - AWS_SQS_QUEUE_URL=${AWS_SQS_QUEUE_URL}
 

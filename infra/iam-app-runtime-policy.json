@@ -1,5 +1,4 @@
 {
-  "Comment": "Least-privilege IAM RBAC policy for LuxeRetail-G09-MP EC2 Runtime Role",
   "Version": "2012-10-17",
   "Statement": [
     {
@@ -19,6 +18,14 @@
         "secretsmanager:GetSecretValue"
       ],
       "Resource": "arn:aws:secretsmanager:ap-southeast-2:160434271168:secret:luxeretail-mp/*"
+    },
+    {
+      "Sid": "AllowAuroraIamDbConnect",
+      "Effect": "Allow",
+      "Action": [
+        "rds-db:connect"
+      ],
+      "Resource": "arn:aws:rds-db:ap-southeast-2:160434271168:dbuser:cluster-7W72BIWGTXXVQAH7SRK6DLJ6KI/postgres"
     },
     {
       "Sid": "AllowCloudWatchLoggingAndMetrics",

@@ -74,19 +74,35 @@ public class OrderController {
         return orderService.deleteOrder(id);
     }
 
-    @GetMapping("/discovery-status")
-    public Map<String, Object> discoveryStatus() {
-        Map<String, List<String>> instancesByService = new LinkedHashMap<>();
-        for (String service : EXPECTED_MICROSERVICES) {
-            List<String> uris = discoveryClient.getInstances(service).stream()
-                    .map(ServiceInstance::getUri)
-                    .map(Object::toString)
-                    .toList();
-            instancesByService.put(service, uris);
-        }
-        return Map.of(
-                "registeredServices", discoveryClient.getServices(),
-                "microserviceInstances", instancesByService
-        );
+   @GetMapping("/discovery-status")
+public Map<String, Object> discoveryStatus() {
+    Map<String, List<String>> instancesByService =
+            new LinkedHashMap<>();
+
+    Map<String, String> serviceStatus =
+            new LinkedHashMap<>();
+
+    for (String service : EXPECTED_MICROSERVICES) {
+        List<String> uris = discoveryClient.getInstances(service)
+                .stream()
+                .map(ServiceInstance::getUri)
+                .map(Object::toString)
+                .toList();
+
+        instancesByService.put(service, uris);
+
+        serviceStatus.put(service,
+                uris.isEmpty() ? "NOT_DISCOVERED" : "DISCOVERED");
     }
+
+    return Map.of(
+            "registeredServices", discoveryClient.getServices(),
+            "microserviceInstances", instancesByService,
+            "serviceStatus", serviceStatus,
+            "allServicesDiscovered",
+            serviceStatus.values().stream()
+                    .allMatch("DISCOVERED"::equals)
+    );
 }
+    }
+

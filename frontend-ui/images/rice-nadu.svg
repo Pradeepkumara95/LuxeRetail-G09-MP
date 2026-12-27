@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" width="320" height="220">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs>
+  <rect width="320" height="220" rx="18" fill="url(#bg)"/>
+  <rect x="92" y="34" width="136" height="156" rx="18" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+  <path d="M106 34 C130 22, 190 22, 214 34" fill="#0ea5e9"/>
+  <rect x="108" y="64" width="104" height="58" rx="10" fill="#e0f2fe"/>
+  <text x="160" y="90" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="#075985">WHITE NADU</text>
+  <text x="160" y="109" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="600" fill="#0369a1">5 kg Bag</text>
+  <ellipse cx="144" cy="150" rx="7" ry="3.2" fill="#cbd5e1" transform="rotate(-20 144 150)"/>
+  <ellipse cx="162" cy="148" rx="7" ry="3.2" fill="#94a3b8" transform="rotate(15 162 148)"/>
+  <ellipse cx="178" cy="152" rx="7" ry="3.2" fill="#cbd5e1" transform="rotate(-12 178 152)"/>
+  <ellipse cx="154" cy="162" rx="7" ry="3.2" fill="#94a3b8" transform="rotate(25 154 162)"/>
+</svg>

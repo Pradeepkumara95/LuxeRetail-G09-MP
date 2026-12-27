@@ -45,5 +45,5 @@
 - [x] Allocated VPC Elastic IP `52.65.163.63` (`eipalloc-09458f9c9f58dde08`) and associated with `i-0675bf71915a578fc` (`LuxeRetail-G09-MP-Docker-EC2`)
 - [x] Updated S3 OAC bucket policy on `luxeretail-g09-mp-static-160434271168` and CloudFront `E2N6JEKFUWS68S` origins to point to `ec2-52-65-163-63.ap-southeast-2.compute.amazonaws.com` & `luxeretail-g09-mp-static-160434271168`
 - [x] Ran full Maven `mvnw.cmd -B clean verify` across all 7 modules (`BUILD SUCCESS`, all 10 tests passed)
-- [ ] Commit & push `feat/crud-recent-orders-ui` to GitHub and verify CI (`build-and-test`, `trivy-fs-scan`)
-- [ ] Merge `feat/crud-recent-orders-ui` to `main` (via PR/merge) to trigger `build-scan-push-ecr` + `deploy-to-ec2` SSM rollout, invalidate CloudFront cache, and verify live end-to-end on AWS
+- [x] Commit & push `feat/crud-recent-orders-ui` to GitHub and verify CI (`build-and-test`, `trivy-fs-scan`) — passed in Run `52118255559`
+- [ ] Merge `feat/crud-recent-orders-ui` to `main` via PR to trigger `build-scan-push-ecr` + `deploy-to-ec2` SSM rollout, invalidate CloudFront cache, and verify live end-to-end on AWS

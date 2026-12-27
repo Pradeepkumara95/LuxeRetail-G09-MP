@@ -44,6 +44,7 @@ jobs:
             notification-service/target/*.jar
             delivery-service/target/*.jar
 
+
   sonarqube-quality-gate:
     name: SonarCloud Code Quality Gate
     needs: build-and-test
@@ -71,6 +72,8 @@ jobs:
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
           -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.qualitygate.wait=true
+
 
   trivy-fs-scan:
     name: Trivy Filesystem & IaC Scan

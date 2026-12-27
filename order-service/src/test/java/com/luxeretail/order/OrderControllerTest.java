@@ -219,4 +219,17 @@ class OrderControllerTest {
                         .content("{\"productId\":\"TEA-CEYLON-02\",\"quantity\":0,\"customerEmail\":\"buyer@luxeretail.com\"}"))
                 .andExpect(status().isBadRequest());
     }
+        @Test
+    void shouldRejectOrderWithInvalidEmail() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                            "productId": "TEA-CEYLON-02",
+                            "quantity": 2,
+                            "customerEmail": "invalid-email"
+                        }
+                        """))
+                .andExpect(status().isBadRequest());
+    }
 }

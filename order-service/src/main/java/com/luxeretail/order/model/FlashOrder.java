@@ -23,6 +23,15 @@ public class FlashOrder {
     @Column(nullable = false, length = 64)
     private String productId;
 
+    @Column(length = 160)
+    private String productName;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal unitPrice;
+
+    @Column(length = 512)
+    private String productImage;
+
     @Column(nullable = false)
     private int quantity;
 
@@ -47,8 +56,15 @@ public class FlashOrder {
     @Column(length = 128)
     private String sqsMessageId;
 
+    @Column(length = 64, unique = true)
+    private String clientRequestId;
+
     @Column(nullable = false)
     private Instant createdAt;
+
+    private Instant updatedAt;
+
+    private Boolean deleted = Boolean.FALSE;
 
     protected FlashOrder() {
     }
@@ -73,6 +89,8 @@ public class FlashOrder {
         this.notificationId = notificationId;
         this.sqsMessageId = sqsMessageId;
         this.createdAt = Instant.now();
+        this.updatedAt = this.createdAt;
+        this.deleted = Boolean.FALSE;
     }
 
     public Long getId() {
@@ -83,20 +101,60 @@ public class FlashOrder {
         return productId;
     }
 
+    public String getProductName() {
+        return productName;
+    }
+
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
+
+    public BigDecimal getUnitPrice() {
+        return unitPrice;
+    }
+
+    public void setUnitPrice(BigDecimal unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
+    public String getProductImage() {
+        return productImage;
+    }
+
+    public void setProductImage(String productImage) {
+        this.productImage = productImage;
+    }
+
     public int getQuantity() {
         return quantity;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
     }
 
     public String getCustomerEmail() {
         return customerEmail;
     }
 
+    public void setCustomerEmail(String customerEmail) {
+        this.customerEmail = customerEmail;
+    }
+
     public BigDecimal getTotalAmount() {
         return totalAmount;
     }
 
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
     public String getStatus() {
         return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     public String getPaymentId() {
@@ -115,7 +173,31 @@ public class FlashOrder {
         return sqsMessageId;
     }
 
+    public String getClientRequestId() {
+        return clientRequestId;
+    }
+
+    public void setClientRequestId(String clientRequestId) {
+        this.clientRequestId = clientRequestId;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+
+    public Boolean getDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
     }
 }

@@ -1,6 +1,7 @@
 package com.luxeretail.order.controller;
 
 import com.luxeretail.order.dto.OrderRequest;
+import com.luxeretail.order.dto.UpdateOrderRequest;
 import com.luxeretail.order.model.FlashOrder;
 import com.luxeretail.order.service.OrderService;
 import jakarta.validation.Valid;
@@ -11,16 +12,18 @@ import org.springframework.cloud.client.ServiceInstance;
 import org.springframework.cloud.client.discovery.DiscoveryClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * REST endpoints for flash-sale checkout and Eureka service discovery diagnostics.
+ * REST endpoints for flash-sale order CRUD and Eureka service discovery diagnostics.
  */
 @RestController
 @RequestMapping("/api/orders")
@@ -57,6 +60,18 @@ public class OrderController {
     @GetMapping("/{id}")
     public FlashOrder getOrder(@PathVariable Long id) {
         return orderService.findById(id);
+    }
+
+    @PutMapping("/{id}")
+    public FlashOrder updateOrder(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateOrderRequest request) {
+        return orderService.updateOrder(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public Map<String, Object> deleteOrder(@PathVariable Long id) {
+        return orderService.deleteOrder(id);
     }
 
     @GetMapping("/discovery-status")

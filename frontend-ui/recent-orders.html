@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuxeRetail - Recent Orders</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #0f172a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #0f172a;
+            color: white;
+        }
+
+        button {
+            padding: 9px 15px;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            margin: 3px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .reload { background: #2563eb; }
+        .edit { background: #059669; }
+        .cancel { background: #dc2626; }
+
+        #message {
+            padding: 12px 0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>LuxeRetail | Recent Orders</h1>
+    <p>View, update and cancel flash-sale orders.</p>
+
+    <button class="reload" onclick="loadOrders()">
+        Reload Orders
+    </button>
+
+    <p id="message" role="status"></p>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Total (LKR)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="ordersTable"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const apiBase = "";
+        const message = document.getElementById("message");
+        const table = document.getElementById("ordersTable");
+
+        async function request(path, options = {}) {
+            const response = await fetch(apiBase + path, options);
+
+            if (!response.ok) {
+                throw new Error(
+                    `Request failed: HTTP ${response.status}`
+                );
+            }
+
+            return response;
+        }
+
+        async function loadOrders() {
+            message.textContent = "Loading orders...";
+            table.replaceChildren();
+
+            try {
+                const response = await request("/api/orders");
+                const orders = await response.json();
+
+                orders.sort((a, b) =>
+                    new Date(b.createdAt || 0) -
+                    new Date(a.createdAt || 0)
+                );
+
+                for (const order of orders) {
+                    const row = table.insertRow();
+
+                    const values = [
+                        order.id,
+                        order.productName || order.productId,
+                        order.quantity,
+                        Number(order.totalAmount).toFixed(2),
+                        order.status
+                    ];
+
+                    for (const value of values) {
+                        row.insertCell().textContent = value;
+                    }
+
+                    const actions = row.insertCell();
+
+                    const locked = ["CANCELLED", "COMPLETED"]
+                        .includes(String(order.status).toUpperCase());
+
+                    const edit = document.createElement("button");
+                    edit.textContent = "Edit";
+                    edit.className = "edit";
+                    edit.disabled = locked;
+                    edit.onclick = () => updateOrder(order, edit);
+
+                    const cancel = document.createElement("button");
+                    cancel.textContent = "Cancel";
+                    cancel.className = "cancel";
+                    cancel.disabled = locked;
+                    cancel.onclick = () => cancelOrder(order.id, cancel);
+
+                    actions.append(edit, cancel);
+                }
+
+                message.textContent = orders.length
+                    ? `${orders.length} order(s) found.`
+                    : "No orders available.";
+
+            } catch (error) {
+                message.textContent = error.message;
+            }
+        }
+
+        async function updateOrder(order, button) {
+            const input = prompt(
+                "Enter new quantity:",
+                order.quantity
+            );
+
+            if (input === null) return;
+
+            const quantity = Number(input);
+
+            if (!Number.isInteger(quantity) || quantity < 1) {
+                message.textContent = "Enter a valid quantity.";
+                return;
+            }
+
+            button.disabled = true;
+
+            try {
+                await request(`/api/orders/${order.id}`, {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ quantity })
+                });
+
+                await loadOrders();
+
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function cancelOrder(id, button) {
+            if (!confirm(`Cancel order #${id}?`)) return;
+
+            button.disabled = true;
+
+            try {
+                await request(`/api/orders/${id}`, {
+                    method: "DELETE"
+                });
+
+                await loadOrders();
+
+            } catch (error) {
+                message.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        loadOrders();
+    </script>
+
+</body>
+</html>

@@ -19,9 +19,12 @@
     <description>Case Study 4: Eureka Discovery + Inventory &amp; Order Microservices on AWS</description>
 
     <modules>
-        
+        <module>eureka-server</module>
+        <module>inventory-service</module>
         <module>order-service</module>
-        
+        <module>payment-service</module>
+        <module>notification-service</module>
+        <module>delivery-service</module>
     </modules>
 
     <properties>
@@ -52,5 +55,25 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+  <build>
+    <plugins>      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>startApi</id>
+            <phase>validate</phase>
+            <goals><goal>exec</goal></goals>
+            <configuration>
+              <executable>node</executable>
+              <arguments><argument>validate.js</argument></arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+</plugins>
+  </build>
 
 </project>
